@@ -11,10 +11,14 @@ env/
 .env.*
 !.env.example
 
-# Database
+# Database and local backups (never commit user data)
 *.db
+*.db-*
+*.db.*
 *.sqlite
 *.sqlite3
+*.sqlite3-*
+backend/data/
 
 # Logs
 *.log
