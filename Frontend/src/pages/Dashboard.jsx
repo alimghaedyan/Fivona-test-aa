@@ -450,7 +450,7 @@ export default function Dashboard() {
           <div className="card-head">
             <div>
               <h2>روند هزینه‌ها در شش ماه گذشته</h2>
-              <p>روند تاریخی و خط پایه WMA؛ مقدار Prophet در کارت پیش‌بینی نمایش داده می‌شود (میلیون تومان)</p>
+              <p>روند تاریخی و برآورد پایه WMA؛ پیش‌بینی مدل آماری (Prophet یا WMA) در نشان بالای نمودار نمایش داده می‌شود (میلیون تومان)</p>
             </div>
             <div className="legend dash">
               <span><i className="ln" style={{ borderColor: '#2563eb' }} />هزینه واقعی</span>

@@ -28,6 +28,13 @@ def utc_now() -> datetime:
 class User(Base):
     __tablename__ = "users"
 
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('user', 'admin')",
+            name="ck_users_role",
+        ),
+    )
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     email: Mapped[str] = mapped_column(
@@ -36,6 +43,16 @@ class User(Base):
 
     password_hash: Mapped[str] = mapped_column(
         String(255), nullable=False
+    )
+
+    # نقش از پایگاه داده خوانده می‌شود؛ به مقدار ارسالی Frontend یا JWT اعتماد نمی‌شود.
+    role: Mapped[str] = mapped_column(
+        String(20), default="user", server_default="user", nullable=False
+    )
+
+    # کاربر غیرفعال نه می‌تواند وارد شود و نه با نشست قبلی به API دسترسی دارد.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1", nullable=False
     )
 
     created_at: Mapped[datetime] = mapped_column(

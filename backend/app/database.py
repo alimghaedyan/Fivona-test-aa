@@ -65,6 +65,13 @@ def run_security_migrations():
         if "token_version" not in columns:
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
+        if "role" not in columns:
+            # SQLite نمی‌تواند CHECK را با ALTER اضافه کند؛ مقدار پیش‌فرض «user» امن است.
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user'"))
+        if "is_active" not in columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
 
     if "transactions" in tables:
         columns = {column["name"] for column in inspector.get_columns("transactions")}

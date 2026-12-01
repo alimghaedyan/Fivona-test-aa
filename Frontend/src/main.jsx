@@ -11,6 +11,7 @@ import './styles/reports.css';
 import './styles/profile.css';
 import './styles/auth.css';
 import './styles/insights.css';
+import './styles/about-admin.css';
 import './styles/theme.css';
 
 initTheme();

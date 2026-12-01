@@ -14,6 +14,8 @@ import Forecast from './pages/Forecast.jsx';
 import Reports from './pages/Reports.jsx';
 import Profile from './pages/Profile.jsx';
 import Insights from './pages/Insights.jsx';
+import About from './pages/About.jsx';
+import Admin from './pages/Admin.jsx';
 
 function Loading({ label = 'در حال بارگذاری…' }) {
   return (
@@ -22,6 +24,13 @@ function Loading({ label = 'در حال بارگذاری…' }) {
       <span>{label}</span>
     </div>
   );
+}
+
+/** مسیرهای مدیریتی فقط برای نقش admin؛ دسترسی واقعی در Backend هم بررسی می‌شود. */
+function RequireAdmin({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== 'admin') return <Navigate to="/" replace />;
+  return children;
 }
 
 function DataGate() {
@@ -59,6 +68,8 @@ function DataGate() {
           <Route path="expense-forecast" element={<Forecast />} />
           <Route path="reports" element={<Reports />} />
           <Route path="insights" element={<Insights />} />
+          <Route path="about" element={<About />} />
+          <Route path="admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
           <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

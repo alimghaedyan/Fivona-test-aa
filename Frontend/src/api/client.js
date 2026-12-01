@@ -98,4 +98,16 @@ export const api = {
   getProfile: () => request('/api/profile/'),
   updateProfile: (data) => request('/api/profile/', { method: 'PATCH', body: JSON.stringify(data) }),
   changePassword: (data) => request('/api/profile/password', { method: 'PATCH', body: JSON.stringify(data) }),
+
+  listAdminUsers: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+    const q = qs.toString();
+    return request(`/api/admin/users${q ? `?${q}` : ''}`);
+  },
+  setAdminUserStatus: (id, isActive) => request(`/api/admin/users/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_active: isActive }),
+  }),
+  revokeAdminUserSessions: (id) => request(`/api/admin/users/${id}/revoke-sessions`, { method: 'POST' }),
 };

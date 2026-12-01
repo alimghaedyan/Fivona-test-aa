@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import ChartCanvas from './ChartCanvas.jsx';
 import Icon from './Icon.jsx';
 import { analyticsApi } from '../api/analytics.js';
@@ -36,28 +37,30 @@ export default function ProphetForecastPanel({ horizon = 1, categoryId = null })
     return () => { alive = false; };
   }, [horizon, categoryId, includeEvaluation, refreshKey]);
 
-  const chartData = useMemo(() => ({
-    labels: (data?.predictions || []).map((row) => monthLabel(row.period)),
-    datasets: [
-      {
-        label: 'Prophet',
-        data: (data?.predictions || []).map((row) => row.yhat / 1e6),
-        borderColor: '#2563eb',
-        backgroundColor: 'rgba(37,99,235,.18)',
-        borderWidth: 2,
-        borderRadius: 8,
-      },
-      {
+  const chartData = useMemo(() => {
+    const predictions = data?.predictions || [];
+    const datasets = [{
+      label: data?.method === 'prophet' ? 'Prophet' : 'WMA (پیش‌بینی)',
+      data: predictions.map((row) => row.yhat / 1e6),
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37,99,235,.18)',
+      borderWidth: 2,
+      borderRadius: 8,
+    }];
+    // در حالت WMA، پیش‌بینی و خط پایه یکسان‌اند و نمایش دوباره خط پایه گمراه‌کننده است.
+    if (data?.method === 'prophet') {
+      datasets.push({
         label: 'WMA baseline',
-        data: (data?.predictions || []).map((row) => row.wma_baseline == null ? null : row.wma_baseline / 1e6),
+        data: predictions.map((row) => (row.wma_baseline == null ? null : row.wma_baseline / 1e6)),
         borderColor: '#d97706',
         backgroundColor: 'rgba(217,119,6,.15)',
         borderWidth: 2,
         borderDash: [6, 4],
         type: 'line',
-      },
-    ],
-  }), [data]);
+      });
+    }
+    return { labels: predictions.map((row) => monthLabel(row.period)), datasets };
+  }, [data]);
 
   const chartOptions = useMemo(() => ({
     responsive: true,
@@ -73,15 +76,17 @@ export default function ProphetForecastPanel({ horizon = 1, categoryId = null })
     },
   }), []);
 
-  const modelLabel = data?.method === 'prophet' ? 'Prophet' : 'میانگین متحرک وزنی (Fallback)';
+  const modelLabel = data?.method_label
+    || (data?.method === 'prophet' ? 'Prophet' : 'میانگین متحرک وزنی (WMA)');
+  const requirements = data?.requirements || {};
 
   return (
     <section className="card prophet-panel" aria-labelledby="prophetPanelTitle">
       <div className="card-head prophet-panel-head">
         <div>
           <div className="prophet-eyebrow"><Icon name="sparkles" /> موتور پیش‌بینی آماری</div>
-          <h2 id="prophetPanelTitle">پیش‌بینی هزینه با Prophet</h2>
-          <p>پیش‌بینی ماه‌های آینده همراه با مقایسه روش پایه WMA و بازه عدم‌قطعیت</p>
+          <h2 id="prophetPanelTitle">پیش‌بینی هزینه با مدل آماری</h2>
+          <p>روش فعال خودکار انتخاب می‌شود: Prophet در صورت کافی‌بودن سابقه، در غیر این صورت WMA. نتیجه با روش پایه WMA مقایسه می‌شود.</p>
         </div>
         <button className="btn ghost sm" type="button" onClick={() => setRefreshKey((v) => v + 1)} disabled={loading}>
           <Icon name="refresh-cw" /> محاسبه دوباره
@@ -89,12 +94,22 @@ export default function ProphetForecastPanel({ horizon = 1, categoryId = null })
       </div>
 
       <div className="prophet-toolbar">
-        <span className="prophet-status">روش فعال: <b>{modelLabel}</b></span>
+        <span className="prophet-status">روش فعال: <b>{loading ? 'در حال تعیین…' : modelLabel}</b></span>
         <label className="prophet-eval-toggle">
           <input type="checkbox" checked={includeEvaluation} onChange={(event) => setIncludeEvaluation(event.target.checked)} />
           ارزیابی Walk-forward
         </label>
       </div>
+
+      {!loading && data && (
+        <div className="prophet-requirements" aria-label="شرایط و پارامترهای روش پیش‌بینی">
+          <span>حداقل ماه مشاهده برای Prophet <b>{fmt.digits(requirements.min_observed_months_for_prophet ?? '—')}</b></span>
+          <span>حداقل ماه فعال برای Prophet <b>{fmt.digits(requirements.min_active_months_for_prophet ?? '—')}</b></span>
+          <span>فصل‌مندی سالانه از <b>{fmt.digits(requirements.min_months_for_yearly_seasonality ?? '—')}</b> ماه</span>
+          <span>پنجره WMA <b>{fmt.digits(requirements.wma_window ?? '—')}</b> ماه</span>
+          <span>بازه اطمینان <b>{requirements.interval_width == null ? '—' : `${fmt.digits(Math.round(requirements.interval_width * 100))}٪`}</b></span>
+        </div>
+      )}
 
       {loading && <div className="analytics-state"><span className="app-loading-ring" /> در حال محاسبه پیش‌بینی…</div>}
       {!loading && error && <div className="analytics-error" role="alert"><Icon name="alert-circle" />{error}</div>}
@@ -105,11 +120,11 @@ export default function ProphetForecastPanel({ horizon = 1, categoryId = null })
             <article><span>تعداد ماه‌های بررسی‌شده</span><strong>{fmt.digits(data.history_months)}</strong></article>
             <article><span>ماه‌های دارای هزینه</span><strong>{fmt.digits(data.active_months)}</strong></article>
             <article><span>پیش‌بینی ماه آینده</span><strong>{data.predictions[0] ? `${fmt.money(data.predictions[0].yhat)} تومان` : '—'}</strong></article>
-            <article><span>فصل‌مندی سالانه</span><strong>{data.yearly_seasonality ? 'فعال' : 'غیرفعال'}</strong></article>
+            <article><span>فصل‌مندی سالانه</span><strong>{data.method === 'prophet' ? (data.yearly_seasonality ? 'فعال' : 'غیرفعال') : 'فقط Prophet'}</strong></article>
           </div>
           {data.predictions.length > 0 ? (
             <>
-              <div className="prophet-chart"><ChartCanvas type="bar" data={chartData} options={chartOptions} ariaLabel="نمودار مقایسه پیش‌بینی Prophet و WMA" /></div>
+              <div className="prophet-chart"><ChartCanvas type="bar" data={chartData} options={chartOptions} ariaLabel={data.method === 'prophet' ? 'نمودار مقایسه پیش‌بینی Prophet و WMA' : 'نمودار پیش‌بینی WMA'} /></div>
               <div className="table-wrap">
                 <table className="tx prophet-table">
                   <thead><tr><th>ماه</th><th>پیش‌بینی</th><th>حد پایین</th><th>حد بالا</th><th>WMA</th></tr></thead>
@@ -137,7 +152,12 @@ export default function ProphetForecastPanel({ horizon = 1, categoryId = null })
               <small>ارزیابی گذشته‌نگر است و تضمین‌کننده دقت آینده نیست.</small>
             </div>
           )}
-          <p className="prophet-footnote">بازه پایین و بالا، بازه پیش‌بینی ۸۰٪ مدل است؛ این مقدار تضمین قطعی نیست. در صورت ناکافی بودن سابقه، WMA به‌عنوان روش جایگزین استفاده می‌شود.</p>
+          <p className="prophet-footnote">
+            {data.method === 'prophet'
+              ? 'بازه پایین و بالا، بازه پیش‌بینی ۸۰٪ مدل Prophet است و تضمین قطعی هزینه آینده نیست. '
+              : 'روش فعال WMA است؛ در این حالت بازه اطمینان آماری وجود ندارد و مقدار پایه برای همه ماه‌ها تکرار می‌شود. '}
+            روش محاسبه و محدودیت‌ها را در <Link className="inline-link" to="/about">صفحه درباره Finova</Link> ببینید.
+          </p>
         </>
       )}
     </section>

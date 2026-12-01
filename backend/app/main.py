@@ -17,6 +17,7 @@ from app.routers.financial_health import router as financial_health_router
 from app.routers.reports import router as reports_router
 from app.routers.profile import router as profile_router
 from app.routers.analytics import router as analytics_router
+from app.routers.admin import router as admin_router
 from app.security import CSRF_COOKIE_NAME, SESSION_COOKIE_NAME
 
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("FINOVA_ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173,http://localhost:4173,http://127.0.0.1:8000,http://localhost:8000").split(",") if x.strip()]
@@ -61,6 +62,7 @@ app.include_router(financial_health_router)
 app.include_router(reports_router)
 app.include_router(profile_router)
 app.include_router(analytics_router)
+app.include_router(admin_router)
 
 @app.get("/")
 def root():

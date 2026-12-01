@@ -13,11 +13,13 @@ class ForecastPrediction(BaseModel):
 
 class ForecastResponse(BaseModel):
     method: str
+    method_label: str = "میانگین متحرک وزنی (WMA)"
     category_id: int | None = None
     category_name: str | None = None
     horizon: int
     history_months: int
     active_months: int
+    requirements: dict[str, Any] = Field(default_factory=dict)
     yearly_seasonality: bool
     interval_width: float | None = None
     predictions: list[ForecastPrediction]
@@ -43,6 +45,7 @@ class ClustersResponse(BaseModel):
     algorithm: str
     samples: int
     requested_max_clusters: int
+    requested_min_active_months: int = 12
     feature_names: list[str]
     clusters: list[dict[str, Any]]
     assignments: list[dict[str, Any]]

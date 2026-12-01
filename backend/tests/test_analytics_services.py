@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from app.analytics.association import discover_expense_patterns
-from app.analytics.clustering import cluster_financial_months
+from app.analytics.clustering import cluster_financial_months, cluster_label
 from app.analytics.forecasting import forecast_monthly_expenses, weighted_moving_average
 from app.analytics.preprocessing import build_baskets, build_cluster_features
 
@@ -25,12 +25,17 @@ def test_baskets_are_deduplicated_per_day():
     assert baskets == [{"خوراک", "حمل‌ونقل"}, {"خوراک"}]
 
 
-def test_weekly_baskets_group_dates_in_same_week():
+def test_weekly_baskets_group_dates_in_same_jalali_week_starting_saturday():
     rows = [
-        {"type": "expense", "date": "2026-01-05", "category": "خوراک"},
-        {"type": "expense", "date": "2026-01-10", "category": "حمل‌ونقل"},
+        {"type": "expense", "date": "2026-01-03", "category": "خوراک"},
+        {"type": "expense", "date": "2026-01-08", "category": "حمل‌ونقل"},
+        {"type": "expense", "date": "2026-01-10", "category": "سرگرمی"},
     ]
-    assert build_baskets(rows, bucket="week") == [{"خوراک", "حمل‌ونقل"}]
+    # 2026-01-03 شنبه است؛ 2026-01-10 شنبه هفته بعد.
+    assert build_baskets(rows, bucket="week") == [
+        {"خوراک", "حمل‌ونقل"},
+        {"سرگرمی"},
+    ]
 
 
 def _monthly_data():
@@ -73,6 +78,15 @@ def test_kmeans_clusters_financial_months_when_data_is_sufficient():
         assert result["silhouette_score"] is not None
 
 
+def test_cluster_labels_are_readable_for_more_than_three_clusters():
+    assert cluster_label(1, 2) == "الگوی کم‌هزینه"
+    assert cluster_label(2, 2) == "الگوی پرهزینه"
+    assert cluster_label(2, 3) == "الگوی متوسط"
+    assert cluster_label(1, 4) == "الگوی کم‌هزینه"
+    assert cluster_label(4, 4) == "الگوی پرهزینه"
+    assert cluster_label(5, 6) == "الگوی 5"
+
+
 def test_apriori_returns_insufficient_data_message_for_tiny_history():
     result = discover_expense_patterns([], min_occurrences=3)
     assert result["status"] == "insufficient_data"
@@ -101,5 +115,7 @@ def test_forecast_uses_wma_fallback_below_prophet_history_threshold():
     data["months"] = data["months"][-12:]
     result = forecast_monthly_expenses(data, horizon=3)
     assert result["method"] == "wma_fallback"
+    assert result["method_label"] == "میانگین متحرک وزنی (WMA)"
+    assert result["requirements"]["min_observed_months_for_prophet"] == 24
     assert len(result["predictions"]) == 3
     assert all(row["lower"] is None for row in result["predictions"])

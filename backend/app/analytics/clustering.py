@@ -5,6 +5,26 @@ from collections import defaultdict
 from typing import Any
 
 
+def cluster_label(cluster_id: int, total_clusters: int) -> str:
+    """برچسب خوانا برای هر تعداد خوشه، نه فقط ۲ یا ۳ خوشه."""
+    if total_clusters == 2:
+        return "الگوی کم‌هزینه" if cluster_id == 1 else "الگوی پرهزینه"
+    if total_clusters == 3:
+        return {1: "الگوی کم‌هزینه", 2: "الگوی متوسط", 3: "الگوی پرهزینه"}.get(
+            cluster_id, f"الگوی {cluster_id}"
+        )
+    if cluster_id == 1:
+        return "الگوی کم‌هزینه"
+    if cluster_id == total_clusters:
+        return "الگوی پرهزینه"
+    middle = {
+        2: "الگوی کمتر از متوسط",
+        3: "الگوی متوسط",
+        4: "الگوی بیش از متوسط",
+    }
+    return middle.get(cluster_id, f"الگوی {cluster_id}")
+
+
 def cluster_financial_months(
     monthly_data: dict[str, Any],
     *,
@@ -23,6 +43,7 @@ def cluster_financial_months(
         "algorithm": "kmeans",
         "samples": len(matrix),
         "requested_max_clusters": max_clusters,
+        "requested_min_active_months": min_active_months,
         "feature_names": feature_names,
         "clusters": [],
         "assignments": [],
@@ -86,10 +107,11 @@ def cluster_financial_months(
         expense_by_label,
         key=lambda label: sum(expense_by_label[label]) / len(expense_by_label[label]),
     )
-    if len(ordered_labels) == 2:
-        label_names = {1: "الگوی کم‌هزینه", 2: "الگوی پرهزینه"}
-    else:
-        label_names = {1: "الگوی کم‌هزینه", 2: "الگوی متوسط", 3: "الگوی پرهزینه"}
+    total_clusters = len(ordered_labels)
+    label_names = {
+        new_label: cluster_label(new_label, total_clusters)
+        for new_label in range(1, total_clusters + 1)
+    }
     remap = {old: new for new, old in enumerate(ordered_labels, start=1)}
     clusters = []
     for old_label in ordered_labels:
@@ -97,7 +119,7 @@ def cluster_financial_months(
         new_label = remap[old_label]
         clusters.append({
             "cluster_id": new_label,
-            "label": label_names.get(new_label, f"الگوی {new_label}"),
+            "label": label_names[new_label],
             "month_count": len(samples),
             "average_expense": int(round(sum(samples) / len(samples))),
             "median_expense": int(round(float(np.median(samples)))),
@@ -109,7 +131,7 @@ def cluster_financial_months(
         assignments.append({
             **row,
             "cluster_id": remap[int(old_label)],
-            "cluster_label": label_names.get(remap[int(old_label)], f"الگوی {remap[int(old_label)]}"),
+            "cluster_label": label_names[remap[int(old_label)]],
         })
 
     base.update({

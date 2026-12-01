@@ -14,6 +14,7 @@
 | ثبت رخدادهای امنیتی | `backend/app/security_events.py`, `backend/app/models.py`, `backend/app/routers/auth.py`, `backend/app/routers/profile.py` | `test_cookie_auth_csrf_logout_and_security_events`, `test_login_rate_limit_and_failed_login_audit`, `test_security_events_store_hashed_identifiers`؛ ایمیل/IP خام نباید در ستون‌های Hash ذخیره شوند. |
 | ابطال نشست | `backend/app/dependencies.py`, `backend/app/routers/auth.py`, `backend/app/routers/profile.py`, `backend/app/models.py` | `test_cookie_auth_csrf_logout_and_security_events` و `test_password_change_revokes_existing_sessions`؛ پس از Logout یا تغییر رمز، نشست قبلی باید 401 بگیرد. |
 | چرخش کلید | `backend/app/security.py` | `test_rotating_signing_secret_invalidates_previous_jwts`؛ JWT با کلید جدید نباید با کلید قبلی معتبر بماند. |
+| نقش و کنترل دسترسی | `backend/app/models.py`, `backend/app/dependencies.py`, `backend/app/routers/admin.py`, `backend/app/routers/auth.py` | `backend/tests/test_admin.py`؛ نقش از ستون `users.role` خوانده می‌شود، نه از JWT یا ورودی کاربر. کاربر عادی به `/api/admin/*` باید 403 بگیرد و ادمین به داده مالی دیگران دسترسی ندارد. |
 | کاهش ریسک XSS و CSP | `Frontend/src/**` (React)، `Frontend/index.html` | `test_react_frontend_escapes_output_and_sets_csp`؛ React به‌صورت پیش‌فرض خروجی را Escape می‌کند و تست نبود `dangerouslySetInnerHTML`/`innerHTML` و وجود CSP را بررسی می‌کند. ورودی آزمایشی HTML را هم در محیط محلی وارد کنید و ببینید به‌عنوان متن نمایش داده می‌شود. |
 | HTTP Security Headers | `backend/app/main.py` | `test_security_headers_are_returned`؛ Headerهای `nosniff`، `DENY`، Referrer-Policy و Permissions-Policy بررسی می‌شوند. |
 | الگوهای رایج کلیدهای API | `backend/tests/test_security.py` | `test_no_common_provider_api_key_patterns_are_committed`؛ اسکن ساده الگوهای رایج را اجرا می‌کند؛ جایگزین Secret Scanner حرفه‌ای نیست. |
@@ -55,6 +56,8 @@ npm.cmd run build
 ## نتیجه آزمون در محیط تهیه این بسته
 
 - تست‌های `backend/tests/test_security.py`: **۸ تست موفق**.
+- تست‌های `backend/tests/test_admin.py`: کنترل نقش، دسترسی ادمین و رد کاربر عادی.
+- اجرای کامل `pytest -q tests`: **۲۰ تست موفق**.
 - `python -m compileall -q backend/app backend/tests`: موفق.
 - `npm.cmd run build` برای فرانت‌اند React: موفق.
 
@@ -81,3 +84,22 @@ npm.cmd run build
 - خروجی Analytics باید بدون ایمیل، IP، عنوان تراکنش یا توضیحات شخصی به رابط کاربری ارسال شود؛ این پیاده‌سازی فقط مقادیر تجمیعی و نام دسته‌بندی را برمی‌گرداند.
 
 پس از هر تغییر در لایه Analytics، تست‌های `backend/tests/test_analytics_api.py` و `backend/tests/test_analytics_services.py` را اجرا کنید.
+
+## کنترل دسترسی نقش‌ها و مدیریت کاربران
+
+- نقش کاربر در ستون `users.role` نگهداری می‌شود و `require_admin` آن را از پایگاه داده می‌خواند. Frontend فقط برای پنهان‌کردن منو استفاده می‌شود و مبنای مجوز نیست.
+- حساب غیرفعال (`users.is_active = 0`) در `get_current_user` و در Login رد می‌شود؛ غیرفعال‌کردن حساب `token_version` را افزایش می‌دهد و نشست‌های باز را باطل می‌کند.
+- مسیرهای `/api/admin/*` فقط چرخه حساب را مدیریت می‌کنند: فهرست حساب‌ها، فعال/غیرفعال‌کردن و باطل‌کردن نشست. هیچ مسیر مدیریتی تراکنش، بودجه، گزارش یا تحلیل مالی دیگران را برنمی‌گرداند.
+- پاسخ `AdminUserResponse` عمداً فاقد هر داده مالی است و فقط شناسه، ایمیل، نام نمایشی، نقش، وضعیت و زمان ایجاد را برمی‌گرداند.
+- نقش مدیر از مسیر ثبت‌نام عمومی قابل انتخاب نیست. ساخت و ارتقای مدیر فقط با `backend/scripts/manage_users.py` انجام می‌شود:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m scripts.manage_users create-admin --email admin@example.com
+.\.venv\Scripts\python.exe -m scripts.manage_users promote --email user@example.com
+.\.venv\Scripts\python.exe -m scripts.manage_users demote --email user@example.com
+.\.venv\Scripts\python.exe -m scripts.manage_users disable --email user@example.com
+```
+
+- Migration افزایشی `run_security_migrations` ستون‌های `role` و `is_active` را به پایگاه داده موجود اضافه می‌کند. کاربران قبلی `user` و فعال فرض می‌شوند؛ بنابراین پیش از استفاده از صفحه مدیریت، دست‌کم یک مدیر با CLI بسازید.
+- تست‌های مرتبط: `backend/tests/test_admin.py` و `backend/tests/test_security.py`.

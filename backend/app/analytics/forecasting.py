@@ -225,11 +225,20 @@ def forecast_monthly_expenses(
 
     result: dict[str, Any] = {
         "method": method,
+        "method_label": "Prophet" if method == "prophet" else "میانگین متحرک وزنی (WMA)",
         "category_id": category_id,
         "category_name": category_name,
         "horizon": horizon,
         "history_months": history_count,
         "active_months": active_months,
+        "requirements": {
+            "min_observed_months_for_prophet": MIN_PROPHET_MONTHS,
+            "min_active_months_for_prophet": MIN_ACTIVE_MONTHS,
+            "min_months_for_yearly_seasonality": YEARLY_SEASONALITY_MONTHS,
+            "wma_window": 3,
+            "wma_min_positive_months": 2,
+            "interval_width": 0.80,
+        },
         "yearly_seasonality": yearly_seasonality if method == "prophet" else False,
         "interval_width": 0.80 if method == "prophet" else None,
         "predictions": predictions,

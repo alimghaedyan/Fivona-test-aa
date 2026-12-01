@@ -130,7 +130,7 @@ export default function Profile() {
     exportBackup, importBackup, clearAllData,
   } = useData();
   const { toast, confirm } = useUI();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const { pref: themePref, setThemePref } = useTheme();
   const [searchParams] = useSearchParams();
 
@@ -403,7 +403,7 @@ export default function Profile() {
         <div className="pf-ov-body">
           <div className="pf-ov-title">
             <h2 id="pfOvName" className={prefs.fullName ? '' : 'muted'}>{prefs.fullName || 'نامی ثبت نشده است'}</h2>
-            <span className="pf-badge"><Icon name="shield-check" />حساب کاربری</span>
+            <span className="pf-badge"><Icon name="shield-check" />{user?.role === 'admin' ? 'مدیر سامانه' : 'حساب کاربری'}</span>
           </div>
           <p className="pf-ov-line" id="pfOvDisplay">{displayName ? `نام نمایشی: ${displayName}` : 'نام نمایشی ثبت نشده است.'}</p>
           {email && (
@@ -624,9 +624,11 @@ export default function Profile() {
             <li><Link to="/financial-health"><Icon name="heart-pulse" />تحلیل سلامت مالی</Link></li>
             <li><Link to="/expense-forecast"><Icon name="sparkles" />پیش‌بینی هزینه‌ها</Link></li>
             <li><Link to="/reports"><Icon name="file-bar-chart" />گزارش‌ها و تحلیل مالی</Link></li>
+            <li><Link to="/insights"><Icon name="network" />تحلیل هوشمند مخارج</Link></li>
             <li><Link to="/profile?section=data"><Icon name="database-backup" />پشتیبان‌گیری و بازیابی داده‌ها</Link></li>
           </ul>
           <p className="pf-about-meta">نوع نسخه: سامانه متصل به سرور با نشست امن</p>
+          <Link className="btn ghost sm" to="/about" style={{ marginTop: 12 }}><Icon name="book-open" />درباره Finova و روش‌های تحلیل</Link>
         </section>
       </div>
 

@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { Modal } from '../context/UIContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { budgetCalc, dashboardCalc, stats } from '../lib/calc.js';
 import { fmt } from '../lib/format.js';
 import { jalali as J } from '../lib/jalali.js';
@@ -19,6 +20,7 @@ const NAV = [
   { to: '/expense-forecast', icon: 'sparkles', label: 'پیش‌بینی هزینه‌ها' },
   { to: '/reports', icon: 'file-bar-chart', label: 'گزارش‌ها' },
   { to: '/insights', icon: 'network', label: 'تحلیل هوشمند' },
+  { to: '/about', icon: 'info', label: 'درباره Finova' },
 ];
 
 const PAGE_TITLES = {
@@ -30,6 +32,8 @@ const PAGE_TITLES = {
   '/expense-forecast': 'پیش‌بینی هزینه‌ها | Finova',
   '/reports': 'گزارش‌ها و تحلیل مالی | Finova',
   '/insights': 'تحلیل هوشمند مخارج | Finova',
+  '/about': 'درباره Finova | Finova',
+  '/admin': 'مدیریت کاربران | Finova',
   '/profile': 'پروفایل کاربری | Finova',
 };
 
@@ -49,6 +53,9 @@ export default function Layout() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { toast } = useUI();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const showGlobalSearch = pathname !== '/about' && pathname !== '/admin';
   const { isDark, toggle } = useTheme();
   const { transactions, budgets, prefs, displayName, avatar, markNotificationsRead, savePreferences } = useData();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -179,6 +186,11 @@ export default function Layout() {
           <NavLink to="/profile?section=settings" className={() => `nav-item${pathname === '/profile' && new URLSearchParams(search).get('section') === 'settings' ? ' active' : ''}`}>
             <Icon name="settings" /><span>تنظیمات</span>
           </NavLink>
+          {isAdmin && (
+            <NavLink to="/admin" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <Icon name="users-round" /><span>مدیریت کاربران</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="side-promo">
@@ -204,12 +216,14 @@ export default function Layout() {
         <header className="topbar">
           <button className="icon-btn menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-controls="sidebar" aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
-          <form className="search" id="globalSearch" role="search" onSubmit={submitSearch}>
-            <Icon name="search" />
-            <label className="sr-only" htmlFor="globalSearchInput">{target.label}</label>
-            <input type="search" id="globalSearchInput" placeholder={target.ph} autoComplete="off" ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} />
-            <kbd>/</kbd>
-          </form>
+          {showGlobalSearch && (
+            <form className="search" id="globalSearch" role="search" onSubmit={submitSearch}>
+              <Icon name="search" />
+              <label className="sr-only" htmlFor="globalSearchInput">{target.label}</label>
+              <input type="search" id="globalSearchInput" placeholder={target.ph} autoComplete="off" ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} />
+              <kbd>/</kbd>
+            </form>
+          )}
           <div className="top-actions">
             <button className="icon-btn theme-btn" type="button" id="themeBtn"
               aria-label={isDark ? 'تغییر به پوسته روشن' : 'تغییر به پوسته تیره'}
@@ -247,7 +261,7 @@ export default function Layout() {
             </div>
             <NavLink className="user" to="/profile" id="userChip" aria-label={`پروفایل کاربری${displayName ? ' ' + displayName : ''}`}>
               <img src={avatar || '/avatar.svg'} alt="" id="userAvatar" />
-              <div className="user-meta"><strong id="userName">{displayName || 'کاربر Finova'}</strong><span>حساب کاربری</span></div>
+              <div className="user-meta"><strong id="userName">{displayName || 'کاربر Finova'}</strong><span>{isAdmin ? 'مدیر سامانه' : 'حساب کاربری'}</span></div>
             </NavLink>
           </div>
         </header>

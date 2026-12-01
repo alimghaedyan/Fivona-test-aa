@@ -28,7 +28,12 @@ def valid_email(email: str) -> bool:
     return bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
 
 def make_user_response(user: User) -> UserResponse:
-    return UserResponse(id=user.id, email=user.email, display_name=user.profile.display_name if user.profile else "")
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.profile.display_name if user.profile else "",
+        role=user.role,
+    )
 
 def set_session_cookies(response: Response, token: str, csrf: str) -> None:
     common = {"max_age": ACCESS_TOKEN_MINUTES * 60, "path": "/", "secure": COOKIE_SECURE, "samesite": COOKIE_SAMESITE}
@@ -86,6 +91,10 @@ def login(data: LoginRequest, request: Request, response: Response, db: DbSessio
         record_security_event(db, request, "login_failed", email=email)
         db.commit()
         raise HTTPException(status_code=401, detail="ایمیل یا رمز عبور اشتباه است.")
+    if not user.is_active:
+        record_security_event(db, request, "login_blocked_inactive", user_id=user.id, email=email)
+        db.commit()
+        raise HTTPException(status_code=403, detail="حساب کاربری غیرفعال است. با مدیر سامانه تماس بگیرید.")
     db.execute(delete(LoginAttempt).where(LoginAttempt.email_hash == email_hash, LoginAttempt.ip_hash == ip_hash))
     record_security_event(db, request, "login_success", user_id=user.id, email=email)
     db.commit()

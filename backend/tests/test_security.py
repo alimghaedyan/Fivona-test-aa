@@ -220,8 +220,9 @@ def test_no_common_provider_api_key_patterns_are_committed():
         re.compile(r"AKIA[0-9A-Z]{16}"),
     ]
     ignored = {"requirements-lock.txt", "SECURITY.md"}
+    ignored_parts = {".git", ".venv", "venv", "node_modules", "dist", "__pycache__", ".pytest_cache"}
     for path in root.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts or ".pytest_cache" in path.parts:
+        if not path.is_file() or any(part in ignored_parts for part in path.parts):
             continue
         if path.name in ignored or path.name == ".env.example":
             continue

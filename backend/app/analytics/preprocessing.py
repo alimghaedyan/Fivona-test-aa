@@ -183,7 +183,12 @@ def month_expense_values(data: dict[str, Any], category_id: int | None = None) -
 
 
 def build_baskets(records: list[dict[str, Any]], bucket: str = "day") -> list[set[str]]:
-    """Convert expenses into baskets grouped by day or ISO week."""
+    """Convert expenses into baskets grouped by Jalali day or week.
+
+    Weekly baskets start on Saturday, matching the Iranian calendar week. The
+    previous ISO-week behaviour started on Monday and was inconsistent with the
+    rest of Finova's Jalali grouping.
+    """
     if bucket not in {"day", "week"}:
         raise ValueError("bucket باید day یا week باشد.")
     grouped: dict[str, set[str]] = defaultdict(set)
@@ -194,8 +199,9 @@ def build_baskets(records: list[dict[str, Any]], bucket: str = "day") -> list[se
         if bucket == "day":
             key = tx_date.isoformat()
         else:
-            monday = tx_date - timedelta(days=tx_date.weekday())
-            key = monday.isoformat()
+            jalali_date = jdatetime.date.fromgregorian(date=tx_date)
+            week_start = tx_date - timedelta(days=jalali_date.weekday())
+            key = week_start.isoformat()
         grouped[key].add(str(row["category"]))
     return [items for _, items in sorted(grouped.items()) if items]
 

@@ -364,6 +364,15 @@ export default function Forecast() {
 
       <ProphetForecastPanel horizon={horizon} categoryId={selectedCategoryId} />
 
+      <div className="fc-method-note" role="note">
+        <Icon name="info" />
+        <p>
+          <b>این صفحه دو پیش‌بینی مستقل دارد:</b> کارت بالایی با مدل آماری (Prophet و در نبود سابقه کافی، WMA) و بازه اطمینان محاسبه می‌شود؛
+          برآورد پایه پایین صفحه یک WMA محلی با افق انتخابی شماست. به همین دلیل ممکن است دو عدد با هم متفاوت باشند.
+          {' '}<Link className="inline-link" to="/about">روش هر دو و محدودیت‌هایشان</Link> را ببینید.
+        </p>
+      </div>
+
       <section className="card fc-basis" aria-labelledby="fcBasisTitle">
         <span className="fc-basis-ic" aria-hidden="true"><Icon name="history" /></span>
         <div className="fc-basis-txt">
@@ -567,7 +576,10 @@ export default function Forecast() {
           </ul>
         </article>
         <article className="card hs-about" aria-labelledby="fcAboutTitle">
-          <div className="card-head"><div><h2 id="fcAboutTitle">روش پیش‌بینی و محدودیت‌ها</h2><p>پیش‌بینی پایه و قطعی‌نبودن نتیجه</p></div></div>
+          <div className="card-head">
+            <div><h2 id="fcAboutTitle">روش پیش‌بینی و محدودیت‌ها</h2><p>برآورد پایه WMA و قطعی‌نبودن نتیجه</p></div>
+            <Link className="link-btn" to="/about">جزئیات الگوریتم‌ها<Icon name="chevron-left" /></Link>
+          </div>
           <ul className="hs-about-list">
             <li><b>روش:</b> میانگین متحرک وزنی مجموع هزینه‌های ماهانه؛ ماه‌های جدیدتر وزن بیشتری دارند. از یادگیری ماشین یا مدل آموزش‌دیده استفاده نمی‌شود.</li>
             <li><b>داده‌ها:</b> فقط تراکنش‌های هزینه ثبت‌شده در Finova، گروه‌بندی‌شده بر اساس ماه شمسی تاریخ تراکنش. درآمدها در پیش‌بینی هزینه شمرده نمی‌شوند.</li>

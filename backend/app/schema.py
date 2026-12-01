@@ -26,6 +26,22 @@ class UserResponse(BaseModel):
     id: int
     email: str
     display_name: str
+    role: str
+
+
+class AdminUserResponse(BaseModel):
+    """اطلاعات مدیریتی کاربر؛ عمداً هیچ داده مالی در آن وجود ندارد."""
+
+    id: int
+    email: str
+    display_name: str
+    role: str
+    is_active: bool
+    created_at: datetime
+
+
+class AdminUserStatusUpdate(BaseModel):
+    is_active: bool
 
 
 class TokenResponse(BaseModel):
