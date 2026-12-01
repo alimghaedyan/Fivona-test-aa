@@ -40,7 +40,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 از پوشه `backend`:
 
 ```powershell
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements.txt
 python -m pytest -v tests/test_security.py
 python -m compileall -q app tests
 ```
@@ -61,7 +61,7 @@ npm.cmd run build
 - `python -m compileall -q backend/app backend/tests`: موفق.
 - `npm.cmd run build` برای فرانت‌اند React: موفق.
 
-**محدودیت بازتولیدپذیری:** محیط اجرای بسته امکان دریافت وابستگی از اینترنت نداشت و `pwdlib` و `jdatetime` در آن نصب نبودند. برای اجرای تست‌ها در همین محیط، یک Adapter موقت برای رابط `pwdlib` با استفاده از `argon2-cffi` و یک Stub واردسازی برای `jdatetime` استفاده شد؛ هیچ‌کدام از این دو فایل موقت وارد مخزن پروژه نشده‌اند. بنابراین نتیجه ۱۱ تست، آزمون منطق برنامه در Harness ایزوله است و جای اجرای دوباره تست‌ها با وابستگی‌های واقعی در محیط توسعه شما را نمی‌گیرد. پس از نصب `requirements-dev.txt` در محیط خودتان، فرمان‌های بالا را اجرا و خروجی را ذخیره کنید.
+**محدودیت بازتولیدپذیری:** محیط اجرای بسته امکان دریافت وابستگی از اینترنت نداشت و `pwdlib` و `jdatetime` در آن نصب نبودند. برای اجرای تست‌ها در همین محیط، یک Adapter موقت برای رابط `pwdlib` با استفاده از `argon2-cffi` و یک Stub واردسازی برای `jdatetime` استفاده شد؛ هیچ‌کدام از این دو فایل موقت وارد مخزن پروژه نشده‌اند. بنابراین نتیجه ۱۱ تست، آزمون منطق برنامه در Harness ایزوله است و جای اجرای دوباره تست‌ها با وابستگی‌های واقعی در محیط توسعه شما را نمی‌گیرد. پس از نصب `requirements.txt` در محیط خودتان، فرمان‌های بالا را اجرا و خروجی را ذخیره کنید.
 
 ## نکات مهم و محدودیت‌های امنیتی
 

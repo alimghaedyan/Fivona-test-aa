@@ -47,14 +47,9 @@
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m pip install -r requirements-dev.txt
 python -m pytest -q tests
 ```
 
+همه وابستگی‌های اجرایی، تحلیلی و تست در همین یک فایل `requirements.txt` قرار دارند؛ فایل جداگانه‌ای برای محیط توسعه لازم نیست.
+
 Prophet، Pandas، NumPy، SciPy و Scikit-learn بسته‌های علمی نسبتاً حجیمی‌اند. نصب اولیه به اینترنت نیاز دارد؛ پس از نصب می‌توان برنامه را در شبکه محلی اجرا کرد.
-
-برای ثبت دقیق نسخه‌های نصب‌شده در محیط نهایی:
-
-```powershell
-python -m pip freeze > requirements-lock.txt
-```
